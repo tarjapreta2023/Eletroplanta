@@ -1,0 +1,129 @@
+{
+  "entities": {
+    "ElectricalProject": {
+      "title": "ElectricalProject",
+      "description": "Projeto elétrico residencial completo em conformidade com a ABNT NBR 5410",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do usuário proprietário autenticado"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Nome do projeto elétrico residencial"
+        },
+        "clientName": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Nome do cliente ou proprietário da residência"
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Endereço completo da obra"
+        },
+        "engineerName": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Nome do engenheiro eletricista responsável"
+        },
+        "creaNumber": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Registro profissional CREA"
+        },
+        "artNumber": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Número da ART registrada"
+        },
+        "normReference": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Referência normativa técnica"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["RASCUNHO", "EM_REVISAO", "APROVADO", "EXECUTADO"],
+          "description": "Status atual do projeto"
+        },
+        "supplyType": {
+          "type": "string",
+          "enum": ["MONOFASICO", "BIFASICO", "TRIFASICO"],
+          "description": "Tipo de fornecimento elétrico"
+        },
+        "voltageSystem": {
+          "type": "string",
+          "enum": ["127_220", "220_380"],
+          "description": "Sistema de tensão fase-neutro e fase-fase"
+        },
+        "feederLengthM": {
+          "type": "number",
+          "description": "Comprimento do ramal alimentador principal em metros"
+        },
+        "ambientTempC": {
+          "type": "number",
+          "description": "Temperatura ambiente de referência em graus Celsius"
+        },
+        "maxVoltageDropCircuitPct": {
+          "type": "number",
+          "description": "Queda de tensão máxima permitida por circuito terminal (%)"
+        },
+        "maxVoltageDropTotalPct": {
+          "type": "number",
+          "description": "Queda de tensão máxima total da instalação (%)"
+        },
+        "rooms": {
+          "type": "array",
+          "description": "Lista limitada de ambientes residenciais (máx 60)"
+        },
+        "circuits": {
+          "type": "array",
+          "description": "Lista limitada de circuitos terminais (máx 80)"
+        },
+        "budget": {
+          "type": "object",
+          "description": "Parâmetros de orçamento e sobrescrita de preços unitários"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data/hora de criação (serverTimestamp)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data/hora da última atualização (serverTimestamp)"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "status",
+        "supplyType",
+        "voltageSystem",
+        "feederLengthM",
+        "ambientTempC",
+        "maxVoltageDropCircuitPct",
+        "maxVoltageDropTotalPct",
+        "rooms",
+        "circuits",
+        "budget",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/ElectricalProject" },
+      "description": "Coleção principal de projetos elétricos residenciais isolados por ownerId"
+    }
+  }
+}

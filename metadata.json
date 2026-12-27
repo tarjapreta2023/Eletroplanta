@@ -1,0 +1,6 @@
+{
+  "name": "EletroPlanta",
+  "description": "Plataforma de engenharia para projetos elétricos residenciais NBR 5410 com diagrama unifilar automático, cálculo de carga e queda de tensão, visualização 3D de eletrodutos, lista de materiais, orçamento e nuvem.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

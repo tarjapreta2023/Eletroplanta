@@ -1,0 +1,163 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidBudget(b) {
+      return b is map
+        && b.keys().hasAll([
+          'targetBudgetBRL',
+          'laborPercent',
+          'laborFixedBRL',
+          'useFixedLabor',
+          'bdiPercent',
+          'energyTariffBRL',
+          'overrides'
+        ])
+        && b.keys().hasOnly([
+          'targetBudgetBRL',
+          'laborPercent',
+          'laborFixedBRL',
+          'useFixedLabor',
+          'bdiPercent',
+          'energyTariffBRL',
+          'overrides'
+        ])
+        && b.targetBudgetBRL is number && b.targetBudgetBRL >= 0 && b.targetBudgetBRL <= 10000000
+        && b.laborPercent is number && b.laborPercent >= 0 && b.laborPercent <= 200
+        && b.laborFixedBRL is number && b.laborFixedBRL >= 0 && b.laborFixedBRL <= 5000000
+        && b.useFixedLabor is bool
+        && b.bdiPercent is number && b.bdiPercent >= 0 && b.bdiPercent <= 100
+        && b.energyTariffBRL is number && b.energyTariffBRL >= 0.1 && b.energyTariffBRL <= 20
+        && b.overrides is map && b.overrides.size() <= 200;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'status',
+          'supplyType',
+          'voltageSystem',
+          'feederLengthM',
+          'ambientTempC',
+          'maxVoltageDropCircuitPct',
+          'maxVoltageDropTotalPct',
+          'rooms',
+          'circuits',
+          'budget',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'clientName',
+          'address',
+          'engineerName',
+          'creaNumber',
+          'artNumber',
+          'normReference',
+          'status',
+          'supplyType',
+          'voltageSystem',
+          'feederLengthM',
+          'ambientTempC',
+          'maxVoltageDropCircuitPct',
+          'maxVoltageDropTotalPct',
+          'rooms',
+          'circuits',
+          'budget',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && (!('clientName' in data) || (data.clientName is string && data.clientName.size() <= 140))
+        && (!('address' in data) || (data.address is string && data.address.size() <= 240))
+        && (!('engineerName' in data) || (data.engineerName is string && data.engineerName.size() <= 140))
+        && (!('creaNumber' in data) || (data.creaNumber is string && data.creaNumber.size() <= 60))
+        && (!('artNumber' in data) || (data.artNumber is string && data.artNumber.size() <= 60))
+        && (!('normReference' in data) || (data.normReference is string && data.normReference.size() <= 100))
+        && data.status in ['RASCUNHO', 'EM_REVISAO', 'APROVADO', 'EXECUTADO']
+        && data.supplyType in ['MONOFASICO', 'BIFASICO', 'TRIFASICO']
+        && data.voltageSystem in ['127_220', '220_380']
+        && data.feederLengthM is number && data.feederLengthM >= 1 && data.feederLengthM <= 300
+        && data.ambientTempC is number && data.ambientTempC >= 5 && data.ambientTempC <= 60
+        && data.maxVoltageDropCircuitPct is number && data.maxVoltageDropCircuitPct >= 1 && data.maxVoltageDropCircuitPct <= 10
+        && data.maxVoltageDropTotalPct is number && data.maxVoltageDropTotalPct >= 1 && data.maxVoltageDropTotalPct <= 15
+        && data.rooms is list && data.rooms.size() <= 60 && (data.rooms.size() == 0 || data.rooms[0] is map)
+        && data.circuits is list && data.circuits.size() <= 80 && (data.circuits.size() == 0 || data.circuits[0] is map)
+        && isValidBudget(data.budget)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /projects/{projectId} {
+      allow get: if isSignedIn() && isValidId(projectId) && existing().ownerId == request.auth.uid;
+
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidId(projectId)
+        && isValidProject(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(projectId)
+        && existing().ownerId == request.auth.uid
+        && isValidProject(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'clientName',
+          'address',
+          'engineerName',
+          'creaNumber',
+          'artNumber',
+          'normReference',
+          'status',
+          'supplyType',
+          'voltageSystem',
+          'feederLengthM',
+          'ambientTempC',
+          'maxVoltageDropCircuitPct',
+          'maxVoltageDropTotalPct',
+          'rooms',
+          'circuits',
+          'budget',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerified()
+        && isValidId(projectId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}
